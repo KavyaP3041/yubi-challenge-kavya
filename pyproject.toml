@@ -1,0 +1,9 @@
+[project]
+name = "voiceaudit"
+version = "1.0.0"
+description = "Deterministic, fail-closed audit framework for AI voice agents"
+requires-python = "==3.12.*"
+dependencies = []   # intentionally empty: stdlib only => nothing to drift
+
+[tool.setuptools.packages.find]
+where = ["src"]
