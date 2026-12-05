@@ -25,13 +25,13 @@ Guaranteed (all tested): determinism (identical verdicts for 1 vs 2 workers and 
 Edge cases: hour boundaries 8.99/9.0/20.99/21.0, k-th vs (k+1)-th agent turn for DNC, later request not masked by earlier compliant one, negation, customer saying "guaranteed", valid vs invalid Luhn, spelled-out digits, safety warnings ("never share your OTP").
 
 ## 6. Empirical Benchmarks
-Environment: sandbox, 1 vCPU, Python 3.12.3, seed 42, synthetic data (no real calls available).
-- 100,000 calls: 18.07 s ⇒ **5,533 calls/s**; per-call latency p50 170 µs, p95 231 µs, p99 284 µs. Daily load uses ~18 s of one core.
+- Environment: Windows laptop, 12 logical CPUs (<CPU model>), Python <version>, seed 42, synthetic data (no real calls available). 100,000 calls, single worker: 21.4 s ⇒ **4,671 calls/s**; per-call latency p50 192 µs, p95 321 µs, p99 462 µs. Same code on a 1-vCPU Linux sandbox: 18.1 s (5,533 calls/s). 12 workers gave no speedup (4,557 calls/s).
 - In-distribution (15% injected violations + 20% hard negatives): precision 1.000, recall 1.000. **Caveat: generator and rules were co-designed, so this is a regression guarantee, not generalisation evidence.**
 - Out-of-distribution paraphrases (20,000 calls): micro recall **0.759**, precision 1.000. For the five fuzzy rules recall is 0.45–0.52 from rules alone and 0.70–0.77 with the review queue. Rules covering structural invariants (disclosure, recording, hours, verification order, card leak, injection) stay at 1.000.
 
 ## 7. Trade-Off Analysis & Scalability Limits
 Precision-first regex vs recall on paraphrases (quantified above). At 10× (1M calls/day) CPU is still ~3 min/day; real bottlenecks are ingestion (JSON parse, ASR transcript transport) and any LLM tier. Remediation: Kafka partitioned by call_id, stateless worker pool, LLM judge only on the review queue plus a random sample (also measures hard-rule recall online), rule config hot-reload with versioned audit trail.
+Multiprocessing did not help at ~190 µs/call (12 workers ≈ 1 worker, measured). Not profiled; suspected serial parent-process work (line reading, pickling, result merge). Remediation: workers read their own byte-range shards and return aggregates only.
 
 ## 8. AI Assistance Audit Log
 Tools: Claude (Anthropic) for code scaffolding, test design and drafting; Python stdlib only.
